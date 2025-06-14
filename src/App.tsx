@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react'
 import 'devextreme/dist/css/dx.light.css'
 import { DataGrid, Column } from 'devextreme-react/data-grid'
 import { Chat, type ChatMessage, type ChatUser } from './components/chat'
+import type { MessageEnteredEvent, Message } from 'devextreme/ui/chat_types'
 
 interface User {
   id: number
@@ -24,27 +25,35 @@ const chatUsers: ChatUser[] = [
   { id: 'customer', name: 'Customer' }
 ]
 
-const initialMessages: ChatMessage[] = [
+const initialMessages: Message[] = [
   { text: 'Hello! How can I help you today?', timestamp: new Date(Date.now() - 5000), author: chatUsers[0] },
   { text: 'Hi! I have a question about your services.', timestamp: new Date(Date.now() - 4000), author: chatUsers[1] },
   { text: "I'll be happy to assist you. What would you like to know?", timestamp: new Date(Date.now() - 3000), author: chatUsers[0] },
 ]
 
 function App() {
-  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages)
+  const [messages, setMessages] = useState<Message[]>(initialMessages)
 
-  const handleMessageSent = useCallback((message: ChatMessage) => {
+  const handleMessageSent = useCallback((event: MessageEnteredEvent) => {
+    if(!event.message) {
+      return null;
+    }
+
+    const message: Message = event.message
+
     setMessages(prev => [...prev, message])
 
-    // Simulate bot response
-    setTimeout(() => {
-      const botResponse: ChatMessage = {
+    const timer = setTimeout(() => {
+      const botResponse: Message = {
         text: "Thank you for your message. I'll get back to you shortly.",
         timestamp: new Date(),
-        author: chatUsers[0] // Bot response
+        author: chatUsers[0] 
       }
       setMessages(prev => [...prev, botResponse])
     }, 2000)
+    return () => {
+      clearTimeout(timer);
+    }
   }, [])
 
   const handleTypingStart = useCallback(() => {
@@ -72,9 +81,9 @@ function App() {
       <h2 style={{ marginTop: '20px' }}>Support Chat</h2>
       <div style={{ height: '400px' }}>
         <Chat
-          messages={messages}
-          currentUser={chatUsers[1]}
-          onMessageSent={handleMessageSent}
+          items={messages}
+          user={chatUsers[1]}
+          onMessageEntered={handleMessageSent}
           onTypingStart={handleTypingStart}
           onTypingEnd={handleTypingEnd}
         />
