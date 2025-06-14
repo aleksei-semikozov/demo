@@ -1,6 +1,6 @@
 import OpenAI from 'openai';
 
-const AzureOpenAIConfig = {
+export const AzureOpenAIConfig = {
   dangerouslyAllowBrowser: true,
   deployment: 'gpt-4o-mini',
   apiVersion: '2024-02-01',
