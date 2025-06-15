@@ -5,6 +5,7 @@ import type { MessageEnteredEvent, Message } from 'devextreme/ui/chat_types'
 import type OpenAI from 'openai';
 import { tools } from '../services/tools';
 import { AzureOpenAIConfig } from '../services/openai';
+import { Button } from 'devextreme-react/button';
 
 export type ChatMessage = ChatTypes.Message;
 
@@ -28,8 +29,11 @@ const initialMessages: Message[] = [
   { text: "I'll be happy to assist you. What would you like to know?", timestamp: new Date(Date.now() - 3000), author: chatUsers[0] },
 ]
 
-export const Chat: FC<ChatProperties> = ({ openai, ...props}) =>  {
+const action = Symbol('action');
+
+export const Chat: FC<ChatProperties> = ({ openai, callFunc, ...props}) =>  {
   const [messages, setMessages] = useState<Message[]>(initialMessages)
+  const [funcCall, setFunctionCall] = useState<{ funcName: string, arguments: {[key: string]: unknown}} | null>(null);
 
   const handleMessageSent = useCallback((event: MessageEnteredEvent) => {
     if(!event.message || !event.message.text) {
@@ -48,13 +52,33 @@ export const Chat: FC<ChatProperties> = ({ openai, ...props}) =>  {
         functions: [...tools]
       });
 
-      console.log(chat)
-      console.log(chat.choices[0].message.function_call);
+      if(chat.choices[0].message.function_call) {
+        setFunctionCall({
+          funcName: chat.choices[0].message.function_call.name,
+          arguments: JSON.parse(chat.choices[0].message.function_call.arguments || '{}')
+        })
+        setMessages(prev => [...prev, { text: action, timestamp: new Date(Date.now()), author: chatUsers[0] }])
+      } else {
+        setMessages(prev => [...prev, { text: chat.choices[0].message.content, timestamp: new Date(Date.now()), author: chatUsers[0] }])
+      }
     }
 
     fetchAI()
   }, [])
 
+  const message = useCallback((data) => {
+    console.log(data)
+    if(data.message.text === action && funcCall !== null) {
+      return <Button text={`Add ${funcCall.arguments.name}`} onClick={() => {
+        callFunc(funcCall.arguments);
+        setFunctionCall(null)
+      }}/>
+    }
+    return <div>{data.message.text === action ? 'Done':data.message.text}</div>;
+  }, [funcCall]);
 
-    return <DxChat items={messages} onMessageEntered={handleMessageSent} {...props} />
+
+    return <DxChat items={messages} onMessageEntered={handleMessageSent} 
+      messageRender={message}
+    {...props} />
 }

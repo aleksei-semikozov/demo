@@ -24,6 +24,10 @@ const mockUsers: User[] = [
 function App() {
     const [users, setUsers] = useState<User[]>(mockUsers);
 
+    const handler = (arg) => {
+      setUsers(prev => [...prev, {...arg, id: prev.length + 1}]);
+    }
+
   return (
     <div style={{ padding: '20px' }}>
       <h2>User Data</h2>
@@ -33,6 +37,7 @@ function App() {
         <Chat
           user={chatUsers[1]}
           openai={openai}
+          callFunc={handler}
         />
       </div>
     </div>
